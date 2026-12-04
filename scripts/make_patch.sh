@@ -54,5 +54,5 @@ for f in $ADDED; do
     echo "ERROR: missing added file $f" >&2
     exit 1
   fi
-  diff -u --label /dev/null --label "b/$f" /dev/null "$f"
+  diff -u --label /dev/null --label "b/$f" /dev/null "$f" || [ $? -eq 1 ]
 done
