@@ -1,10 +1,10 @@
 # Building the VXLAN kernel module
 
-Build `if_vxlan.ko` on a FreeBSD system or virtual machine. Building on FreeBSD 15.x or newer works. The module takes its version stamp from the source checkout, so it loads on pfSense CE 2.9.0 without issues.
+Build `if_vxlan.ko` on a FreeBSD system or virtual machine. Building on FreeBSD 15.x or newer works. The module takes its version stamp from the source checkout, so it loads on pfSense CE 2.9.x (all of 2.9.0, 2.9.1, and 2.9.2 use the same FreeBSD base commit) without issues.
 
 ## 1. Clone FreeBSD source code
 
-Clone the FreeBSD source tree at commit `4bdcff554368`, which matches pfSense CE 2.9.0:
+Clone the FreeBSD source tree at commit `4bdcff554368`, which matches pfSense CE 2.9.0 through 2.9.2:
 
 ```sh
 git clone https://github.com/freebsd/freebsd-src.git

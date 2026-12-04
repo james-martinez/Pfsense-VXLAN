@@ -1445,6 +1445,10 @@ function is_ipaddrv6($ipaddr) {
 	}
 	if (strstr($ipaddr, "%") && is_linklocal($ipaddr)) {
 		$tmpip = explode("%", $ipaddr);
+		/* Scope must match a valid interface pattern */
+		if (!preg_match('/^[a-z0-9_.-]+$/Di', $tmpip[1])) {
+			return false;
+		}
 		$ipaddr = $tmpip[0];
 	}
 	/*
@@ -2635,6 +2639,7 @@ function get_interface_list($mode = "active", $keyby = "physical", $vfaces = fal
 				'tun',
 				'lagg',
 				'vip',
+				'tailscale'
 		);
 	} else {
 		$vfaces = array(
@@ -2655,6 +2660,7 @@ function get_interface_list($mode = "active", $keyby = "physical", $vfaces = fal
 				'lagg',
 				'vip',
 				'l2tps',
+				'tailscale'
 		);
 	}
 	switch ($mode) {
@@ -5410,6 +5416,7 @@ function get_specialnet(?string $net = '', array $flags = [], ?string $if = ''):
 		// Interface group exceptions
 		'ifgroups' => array_flip([
 			'WireGuard', // WireGuard group does not populate members in the config
+			'Tailscale', // Tailscale group does not populate members in the config
 		]),
 	];
 

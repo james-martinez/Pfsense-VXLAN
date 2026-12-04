@@ -159,7 +159,7 @@
  	foreach ($delayed_list as $if => $ifname) {
  		if (is_platform_booting()) {
  			printf(gettext("Configuring %s interface..."), $ifname);
-@@ -4367,6 +4481,10 @@
+@@ -4371,6 +4485,10 @@
  		$wantedmtu = 1280;
  	}
  
@@ -170,7 +170,7 @@
  	/* Set the MTU to 1500 if no explicit MTU configured. */
  	if ($wantedmtu == 0) {
  		$wantedmtu = 1500; /* Default */
-@@ -4431,7 +4549,7 @@
+@@ -4435,7 +4553,7 @@
  			break;
  		default:
  			/* XXX: Kludge for now related to #3280 */
@@ -179,7 +179,7 @@
  				if (is_ipaddrv4($wancfg['ipaddr']) && $wancfg['subnet'] <> "") {
  					pfSense_interface_setaddress($realif, "{$wancfg['ipaddr']}/{$wancfg['subnet']}");
  				}
-@@ -4463,7 +4581,7 @@
+@@ -4467,7 +4585,7 @@
  			break;
  		default:
  			/* XXX: Kludge for now related to #3280 */
@@ -188,7 +188,7 @@
  				if (is_ipaddrv6($wancfg['ipaddrv6']) && $wancfg['subnetv6'] <> "") {
  					//pfSense_interface_setaddress($realif, "{$wancfg['ipaddrv6']}/{$wancfg['subnetv6']}");
  					// FIXME: Add IPv6 Support to the pfSense module
-@@ -4493,6 +4611,11 @@
+@@ -4497,6 +4615,11 @@
  			array_walk($gif, 'interface_gif_configure');
  		}
  
@@ -200,7 +200,7 @@
  		$grouptmp = link_interface_to_group($interface);
  		if (!empty($grouptmp)) {
  			array_walk($grouptmp, 'interface_group_add_member');
-@@ -6483,7 +6606,7 @@
+@@ -6488,7 +6611,7 @@
  		return $result;
  	}
  
@@ -209,7 +209,7 @@
  		return $result;
  	}
  
-@@ -7645,7 +7768,7 @@
+@@ -7650,7 +7773,7 @@
  }
  
  function is_pseudo_interface($inf, $tap=true) {
@@ -234,7 +234,7 @@
  			if ($portinfo['descr']) {
 --- a/etc/inc/util.inc
 +++ b/etc/inc/util.inc
-@@ -2614,6 +2614,7 @@
+@@ -2618,6 +2618,7 @@
  	if (!$vfaces) {
  		$vfaces = array(
  				'bridge',
@@ -242,7 +242,7 @@
  				'ppp',
  				'pppoe',
  				'poes',
-@@ -2638,6 +2639,7 @@
+@@ -2643,6 +2644,7 @@
  	} else {
  		$vfaces = array(
  				'bridge',
@@ -250,7 +250,7 @@
  				'poes',
  				'sl',
  				'faith',
-@@ -3733,7 +3735,7 @@
+@@ -3739,7 +3741,7 @@
  		foreach (config_get_path('interfaces', []) as $ifcfg) {
  			if (interface_is_vlan($ifcfg['if']) != NULL ||
  			    interface_is_qinq($ifcfg['if']) != NULL ||
@@ -261,16 +261,17 @@
  				continue;
 --- a/etc/rc.newwanip
 +++ b/etc/rc.newwanip
-@@ -131,6 +131,9 @@
+@@ -131,7 +131,10 @@
  
  $gif = link_interface_to_tunnelif($interface, 'gif', 'inet');
  array_walk($gif, 'interface_gif_configure');
 +$vxlan = link_interface_to_tunnelif($interface, 'vxlan', 'inet');
 +array_walk($vxlan, 'interface_vxlan_configure');
-+
  
++
  /* reconfigure L2TP/PPTP tunnels, see https://redmine.pfsense.org/issues/12072 */ 
  $ppp = link_interface_to_ppp_tunnelif($interface);
+ 
 @@ -188,6 +191,14 @@
  		system_routing_configure($confif);
  	}
@@ -301,7 +302,7 @@
  /* add LAGG interfaces */
  foreach (config_get_path('laggs/lagg', []) as $lagg) {
  	$portlist[$lagg['laggif']] = $lagg;
-@@ -363,6 +369,8 @@
+@@ -384,6 +390,8 @@
  			$input_errors[] = gettext("The interface is part of a gre tunnel. Please delete the tunnel to continue");
  		} else if (!empty(link_interface_to_tunnelif($id, 'gif'))) {
  			$input_errors[] = gettext("The interface is part of a gif tunnel. Please delete the tunnel to continue");
@@ -310,7 +311,7 @@
  		} else if (interface_has_queue($id)) {
  			$input_errors[] = gettext("The interface has a traffic shaper queue configured.\nPlease remove all queues on the interface to continue.");
  		} else {
-@@ -466,6 +474,7 @@
+@@ -477,6 +485,7 @@
  $tab_array[] = array(gettext("GIFs"), false, "interfaces_gif.php");
  $tab_array[] = array(gettext("Bridges"), false, "interfaces_bridge.php");
  $tab_array[] = array(gettext("LAGGs"), false, "interfaces_lagg.php");
@@ -400,7 +401,7 @@
  ?>
 --- a/usr/local/www/interfaces_vlan_edit.php
 +++ b/usr/local/www/interfaces_vlan_edit.php
-@@ -62,6 +62,17 @@
+@@ -69,6 +69,17 @@
  	}
  }
  
@@ -572,257 +573,4 @@
 +	</a>
 +</nav>
 +<?php
-+include("foot.inc");
---- /dev/null
-+++ b/usr/local/www/interfaces_vxlan_edit.php
-@@ -0,0 +1,250 @@
-+<?php
-+/*
-+ * interfaces_vxlan_edit.php
-+ *
-+ * part of pfSense (https://www.pfsense.org)
-+ * Copyright (c) 2020-2021 Rubicon Communications, LLC (Netgate)
-+ * All rights reserved.
-+ *
-+ * Licensed under the Apache License, Version 2.0 (the "License");
-+ * you may not use this file except in compliance with the License.
-+ * You may obtain a copy of the License at
-+ *
-+ * http://www.apache.org/licenses/LICENSE-2.0
-+ *
-+ * Unless required by applicable law or agreed to in writing, software
-+ * distributed under the License is distributed on an "AS IS" BASIS,
-+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-+ * See the License for the specific language governing permissions and
-+ * limitations under the License.
-+ */
-+
-+##|+PRIV
-+##|*IDENT=page-interfaces-vxlan-edit
-+##|*NAME=Interfaces: VXLAN: Edit
-+##|*DESCR=Allow access to the 'Interfaces: VXLAN: Edit' page.
-+##|*MATCH=interfaces_vxlan_edit.php*
-+##|-PRIV
-+
-+require_once("guiconfig.inc");
-+
-+interface_vxlan_install_module();
-+
-+init_config_arr(array('vxlans', 'vxlan'));
-+$a_vxlans = &$config['vxlans']['vxlan'];
-+$id = $_REQUEST['id'];
-+
-+
-+if (isset($id) && $a_vxlans[$id]) {
-+	$pconfig['if'] = $a_vxlans[$id]['if'];
-+	if (!empty($a_vxlans[$id]['ipaddr'])) {
-+		$pconfig['if'] = $pconfig['if'] . '|' . $a_vxlans[$id]['ipaddr'];
-+	}
-+	$pconfig['vxlanif'] = $a_vxlans[$id]['vxlanif'];
-+	$pconfig['remote-addr'] = $a_vxlans[$id]['remote-addr'];
-+	$pconfig['vxlanid'] = $a_vxlans[$id]['vxlanid'];
-+	$pconfig['vxlanlocalport'] = $a_vxlans[$id]['vxlanlocalport'];
-+	$pconfig['vxlanremoteport'] = $a_vxlans[$id]['vxlanremoteport'];
-+	$pconfig['vxlanttl'] = $a_vxlans[$id]['vxlanttl'];
-+	$pconfig['vxlanlearn'] = isset($a_vxlans[$id]['vxlanlearn']);
-+	$pconfig['descr'] = $a_vxlans[$id]['descr'];
-+} else {
-+	$pconfig['vxlanlearn'] = true;
-+}
-+
-+if ($_POST['save']) {
-+	unset($input_errors);
-+	$pconfig = $_POST;
-+
-+	/* input validation */
-+	$reqdfields = explode(" ", "if remote-addr vxlanid");
-+	$reqdfieldsn = array(gettext("Parent interface"), gettext("VXLAN remote address"), gettext("VXLAN ID"));
-+
-+	do_input_validation($_POST, $reqdfields, $reqdfieldsn, $input_errors);
-+
-+	if (!is_ipaddr($_POST['remote-addr']) || is_subnet($_POST['remote-addr'])) {
-+		$input_errors[] = gettext("The remote peer address must have valid IP address and must not contain CIDR masks or prefixes.");
-+	}
-+
-+	$alias = strstr($_POST['if'], '|');
-+	if ((is_ipaddrv4($alias) && !is_ipaddrv4($_POST['remote-addr'])) ||
-+	    (is_ipaddrv6($alias) && !is_ipaddrv6($_POST['remote-addr']))) {
-+		$input_errors[] = gettext("The alias IP address family has to match the family of the remote peer address.");
-+	}
-+
-+	if (!is_numeric($_POST['vxlanid']) || ($_POST['vxlanid'] < 1) || ($_POST['vxlanid'] > 16777215)) {
-+		$input_errors[] = gettext("VXLAN ID valid range is 1-16777215.");
-+	}
-+
-+	if (!empty($_POST['vxlanlocalport']) && !is_port($_POST['vxlanlocalport'])) {
-+		$input_errors[] = gettext("VXLAN Local Port must be valid port value.");
-+	}
-+
-+	if (!empty($_POST['vxlanremoteport']) && !is_port($_POST['vxlanremoteport'])) {
-+		$input_errors[] = gettext("VXLAN Local Port must be valid port value.");
-+	}
-+
-+	if (!empty($_POST['vxlanttl']) && (!is_numeric($_POST['vxlanttl']) ||
-+	    ($_POST['vxlanttl'] < 1) || ($_POST['vxlanttl'] > 255))) {
-+		$input_errors[] = gettext("VXLAN TTL must be in range between 1 and 255.");
-+	}
-+
-+	foreach ($a_vxlans as $vxlan) {
-+		if (isset($id) && ($a_vxlans[$id]) && ($a_vxlans[$id] === $vxlan)) {
-+			continue;
-+		}
-+
-+		if (($vxlan['if'] == $_POST['if']) && ($vxlan['remote-addr'] == $_POST['remote-addr']) &&
-+		    ($vxlan['vxlanid'] == $vxlan['vxlanid'])) {
-+			$input_errors[] = sprintf(gettext("A vxlan with the remote address %s and VXLAN ID %s is already defined."), $vxlan['remote-addr'], $vxlan['vxlanid']);
-+			break;
-+		}
-+	}
-+
-+	if (!$input_errors) {
-+		$vxlan = array();
-+		list($vxlan['if'], $vxlan['ipaddr']) = explode("|", $_POST['if']);
-+		$vxlan['remote-addr'] = $_POST['remote-addr'];
-+		$vxlan['vxlanid'] = $_POST['vxlanid'];
-+		$vxlan['vxlanlocalport'] = $_POST['vxlanlocalport'];
-+		$vxlan['vxlanremoteport'] = $_POST['vxlanremoteport'];
-+		$vxlan['vxlanttl'] = $_POST['vxlanttl'];
-+		if (isset($_POST['vxlanlearn'])) {
-+			$vxlan['vxlanlearn'] = '';
-+		}
-+		$vxlan['descr'] = $_POST['descr'];
-+		$vxlan['vxlanif'] = $_POST['vxlanif'];
-+		$vxlan['vxlanif'] = interface_vxlan_configure($vxlan);
-+
-+		if ($vxlan['vxlanif'] == "" || !stristr($vxlan['vxlanif'], "vxlan")) {
-+			$input_errors[] = gettext("Error occurred creating interface, please retry.");
-+		} else {
-+			if (isset($id) && $a_vxlans[$id]) {
-+				$a_vxlans[$id] = $vxlan;
-+			} else {
-+				$a_vxlans[] = $vxlan;
-+			}
-+
-+			write_config("VXLAN interface added");
-+
-+			$confif = convert_real_interface_to_friendly_interface_name($vxlan['vxlanif']);
-+
-+			if ($confif != "") {
-+				interface_configure($confif);
-+			}
-+
-+			header("Location: interfaces_vxlan.php");
-+			exit;
-+		}
-+	}
-+}
-+
-+function build_parent_list() {
-+	$parentlist = array();
-+	$portlist = get_possible_listen_ips();
-+	foreach ($portlist as $ifn => $ifinfo) {
-+		$parentlist[$ifn] = $ifinfo;
-+	}
-+
-+	return($parentlist);
-+}
-+
-+$pgtitle = array(gettext("Interfaces"), gettext("VXLANs"), gettext("Edit"));
-+$pglinks = array("", "interfaces_vxlan.php", "@self");
-+$shortcut_section = "interfaces";
-+include("head.inc");
-+
-+if ($input_errors) {
-+	print_input_errors($input_errors);
-+}
-+
-+$form = new Form();
-+
-+$section = new Form_Section('VXLAN Configuration');
-+
-+$section->addInput(new Form_Select(
-+	'if',
-+	'*Parent Interface',
-+	$pconfig['if'],
-+	build_parent_list()
-+))->setHelp('This interface serves as the local address to be used for the VXLAN tunnel.');
-+
-+$section->addInput(new Form_IpAddress(
-+	'remote-addr',
-+	'*VXLAN Remote Address',
-+	$pconfig['remote-addr']
-+))->setHelp('Peer address or multicast group where encapsulated VXLAN packets will be sent.');
-+
-+$section->addInput(new Form_Input(
-+	'vxlanid',
-+	'*VXLAN ID',
-+	'text',
-+	$pconfig['vxlanid']
-+))->setHelp('24-bit VXLAN Network Identifier (VNI) that identifies the virtual network segment membership of the interface.');
-+
-+$section->addInput(new Form_Input(
-+	'vxlanlocalport',
-+	'VXLAN Local Port',
-+	'text',
-+	$pconfig['vxlanlocalport'],
-+	['placeholder' => '4789']
-+))->setHelp('The port number the interface will listen on. The default port number is 4789.');
-+
-+$section->addInput(new Form_Input(
-+	'vxlanremoteport',
-+	'VXLAN Remote Port',
-+	'text',
-+	$pconfig['vxlanremoteport'],
-+	['placeholder' => '4789']
-+))->setHelp('The destination port number used in the encapsulating IPv4/IPv6 header. ' .
-+	'The remote host should be listening on this port. The default port number is 4789. ' .
-+	'Note some other implementations, such as Linux, do not default to the IANA assigned port, ' .
-+	'but instead listen on port 8472.');
-+
-+$section->addInput(new Form_Input(
-+	'vxlanttl',
-+	'VXLAN TTL',
-+	'text',
-+	$pconfig['vxlanttl'],
-+	['placeholder' => '64']
-+))->setHelp('The TTL used in the encapsulating IPv4/IPv6 header. The default is	64.');
-+
-+$section->addInput(new Form_Checkbox(
-+	'vxlanlearn',
-+	'VXLAN Learn',
-+	'Populate the forwarding table with the source IP address and inner source Ethernet MAC address of received packets.',
-+	$pconfig['vxlanlearn']
-+))->setHelp('The source IP address and inner source Ethernet MAC address of ' .
-+	'received packets are used to dynamically populate the forwarding ' .
-+	'table. When in multicast mode, an entry in the forwarding table ' .
-+	'allows the interface to send the frame directly to the remote ' .
-+	'host instead of broadcasting the frame to the multicast group. ' .
-+	'This is the default.');
-+
-+$section->addInput(new Form_Input(
-+	'descr',
-+	'Description',
-+	'text',
-+	$pconfig['descr']
-+))->setHelp('A description may be entered here for administrative reference (not parsed).');
-+
-+$form->addGlobal(new Form_Input(
-+	'vxlanif',
-+	null,
-+	'hidden',
-+	$pconfig['vxlanif']
-+));
-+
-+if (isset($id) && $a_vxlans[$id]) {
-+	$form->addGlobal(new Form_Input(
-+		'id',
-+		null,
-+		'hidden',
-+		$id
-+	));
-+}
-+
-+$form->add($section);
-+print($form);
-+
 +include("foot.inc");

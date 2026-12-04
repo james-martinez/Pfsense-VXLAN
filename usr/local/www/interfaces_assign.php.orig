@@ -154,19 +154,40 @@ foreach ($ipsec_descrs as $ifname => $ifdescr) {
 	$portlist[$ifname] = array('descr' => $ifdescr);
 }
 
+/* Create a list of unused ports */
+$unused_portlist = array();
+$portArray = array_keys($portlist);
+
+$ifaceArray = array_column(config_get_path('interfaces', []),'if');
+$unused = array_diff($portArray,$ifaceArray);
+$unused = array_flip($unused);
+$unused_portlist = array_intersect_key($portlist,$unused);//*/
+unset($unused,$portArray,$ifaceArray);
 
 $ifdescrs = interface_assign_description_fast($portlist,$friendlyifnames);
-if (isset($_REQUEST['add']) && isset($_REQUEST['if_add'])) {
+if (isset($_POST['add']) && isset($_POST['if_add'])) {
+	$input_errors = [];
+
+	/* Check if the port exists in the unused port list */
+	if (!array_key_exists($_POST['if_add'], $unused_portlist)) {
+		$input_errors[] = gettext("Cannot add Interface: The requested network port does not exist.");
+		$portexists = false;
+	} else {
+		$portexists = true;
+	}
+
 	/* Be sure this port is not being used */
 	$portused = false;
 	foreach (config_get_path('interfaces', []) as $ifdata) {
-		if ($ifdata['if'] == $_REQUEST['if_add']) {
+		if ($ifdata['if'] == $_POST['if_add']) {
+			$input_errors[] = gettext("Cannot add Interface: The requested network port is already in use.");
 			$portused = true;
 			break;
 		}
 	}
 
-	if ($portused === false) {
+	if ($portexists &&
+	    !$portused) {
 		/* find next free optional interface number */
 		if (!config_get_path('interfaces/lan')) {
 			$newifname = "lan";
@@ -187,8 +208,8 @@ if (isset($_REQUEST['add']) && isset($_REQUEST['if_add'])) {
 			'if' => $_POST['if_add']
 		]);
 		if (preg_match(g_get('wireless_regex'), $_POST['if_add'])) {
-			config_set_path("interfaces/{$newifname}/wireless", []);
 			$new_if_config = config_get_path("interfaces/{$newifname}");
+			$new_if_config['wireless'] = [];
 			interface_sync_wireless_clones($new_if_config, false);
 			config_set_path("interfaces/{$newifname}", $new_if_config);
 		}
@@ -409,16 +430,6 @@ if (isset($_REQUEST['add']) && isset($_REQUEST['if_add'])) {
 		}
 	}
 }
-
-/* Create a list of unused ports */
-$unused_portlist = array();
-$portArray = array_keys($portlist);
-
-$ifaceArray = array_column(config_get_path('interfaces', []),'if');
-$unused = array_diff($portArray,$ifaceArray);
-$unused = array_flip($unused);
-$unused_portlist = array_intersect_key($portlist,$unused);//*/
-unset($unused,$portArray,$ifaceArray);
 
 include("head.inc");
 

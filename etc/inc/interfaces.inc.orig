@@ -2174,6 +2174,10 @@ function getMPDCRONSettings($pppif) {
 function handle_pppoe_reset($post_array) {
 	global $g;
 
+	if (!is_numericint($post_array['ptpid'])) {
+		return;
+	}
+
 	$pppif = "{$post_array['type']}{$post_array['ptpid']}";
 	$cron_cmd_file = "{$g['varetc_path']}/pppoe_restart_{$pppif}";
 
@@ -3217,9 +3221,9 @@ function interface_ipalias_configure(&$vip) {
 		}
 		if (is_pseudo_interface($realif)) {
 			if (is_ipaddrv4($vip['subnet'])) {
-				$gateway = get_interface_gateway($if);
+				$gateway = escapeshellarg(get_interface_gateway($if));
 			} else if (!config_path_enabled('system', 'use_if_pppoe')) {
-				$gateway = get_interface_gateway_v6($if);
+				$gateway = escapeshellarg(get_interface_gateway_v6($if));
 			}
 		}
 	}
@@ -3233,7 +3237,7 @@ function interface_ipalias_configure(&$vip) {
 	if (substr($vip['interface'], 0, 4) == "_vip") {
 		$carpvip = get_configured_vip($vip['interface']);
 		$iface = $carpvip['interface'];
-		$vhid = "vhid {$carpvip['vhid']}";
+		$vhid = "vhid " . escapeshellarg(intval($carpvip['vhid']));
 	}
 	mwexec("/sbin/ifconfig " . escapeshellarg($realif) ." {$af} ". escapeshellarg($vip['subnet']) ."/" . escapeshellarg($vip['subnet_bits']) . " alias {$gateway} {$vhid}");
 	unset($iface, $af, $realif, $carpvip, $vhid, $gateway);
@@ -3367,7 +3371,7 @@ function interface_wireless_clone($realif, $wlcfg) {
 		logger(LOG_INFO, localize_text("Cloning new wireless interface %s", $realif));
 		// Create the new wlan interface. FreeBSD returns the new interface name.
 		// example:  wlan2
-		exec("/sbin/ifconfig wlan create wlandev {$baseif} {$mode} bssid 2>&1", $out, $ret);
+		exec("/sbin/ifconfig wlan create wlandev " . escapeshellarg($baseif) . " {$mode} bssid 2>&1", $out, $ret);
 		if ($ret <> 0) {
 			logger(LOG_ERR, localize_text('Failed to clone interface %1$s with error code %2$s, output %3$s', $baseif, $ret, $out[0]));
 			return false;
@@ -5414,7 +5418,8 @@ function DHCP6_Config_File_Advanced($interface, $wancfg, $wanif) {
 	} else {
 		$script = "\tscript \"{$g['varetc_path']}/dhcp6c_{$interface}_script.sh\";\n";
 	}
-	if ($wancfg['adv_dhcp6_interface_statement_script'] != '') {
+	if (($wancfg['adv_dhcp6_interface_statement_script'] != '') &&
+	    file_exists($wancfg['adv_dhcp6_interface_statement_script'])) {
 		$script = "\tscript \"{$wancfg['adv_dhcp6_interface_statement_script']}\";\n";
 	}
 

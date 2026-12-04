@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Pull the exact 2.9.0 base files from a running pfSense box as .orig sources.
+# Pull the exact base files from a running pfSense box as .orig sources.
 #
 # Purpose: store the pristine /usr/local/www and /etc/inc files from THIS
-# pfSense instance so repo patches diff cleanly against byte-exact 2.9.0 files.
+# pfSense instance so repo patches diff cleanly against byte-exact base files
+# for the pfSense version this branch supports (see README.md for branches).
 #
 # Usage:
 #   ./pull_orig_from_pfsense.sh <host> [ssh_key]
@@ -50,7 +51,9 @@ FILES=(
   "/usr/local/www/interfaces_vlan_edit.php"
   "/usr/local/www/interfaces_wireless.php"
   "/etc/inc/interfaces.inc"
+  "/etc/inc/interfaces_fast.inc"
   "/etc/inc/util.inc"
+  "/etc/rc.newwanip"
 )
 
 echo ">> Pulling ${#FILES[@]} base files from pfSense at '$HOST'..."
