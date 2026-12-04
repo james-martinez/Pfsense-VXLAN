@@ -1783,6 +1783,7 @@ function interfaces_configure() {
 			$delayed_list[$if] = $ifname;
 			$delayed_list[$if] = $ifname;
 		} elseif (strstr($realif, "vxlan")) {
+			$delayed_list[$if] = $ifname;
 		} elseif (strstr($realif, "ovpn")) {
 			continue;
 		} elseif (strstr($realif, "ipsec")) {
